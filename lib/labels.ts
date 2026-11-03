@@ -1,32 +1,7 @@
-import type { Availability, JobStatus, JobType, Priority } from "./types";
+import type { JobStatus, JobType, Priority } from "./types";
+import { bi } from "./i18n";
 
-export const STATUS_LABEL: Record<JobStatus, string> = {
-  pending: "Planifiée",
-  in_progress: "En cours",
-  completed: "Terminée",
-  incident: "Incident",
-};
-
-export const TYPE_LABEL: Record<JobType, string> = {
-  patrol: "Ronde",
-  access: "Contrôle d'accès",
-  alarm: "Levée de doute",
-  escort: "Escorte",
-  post: "Poste fixe",
-};
-
-export const PRIORITY_LABEL: Record<Priority, string> = {
-  low: "Basse",
-  medium: "Normale",
-  high: "Haute",
-  critical: "Critique",
-};
-
-export const AVAILABILITY_LABEL: Record<Availability, string> = {
-  on_duty: "En service",
-  on_break: "En pause",
-  off_duty: "Repos",
-};
+// Labels shown to the visitor live in the dictionaries (lib/i18n.ts: status, type, priority, availability).
 
 export const STATUS_ORDER: Record<JobStatus, number> = {
   incident: 0,
@@ -47,4 +22,4 @@ export const STATUSES: JobStatus[] = ["incident", "in_progress", "pending", "com
 export const PRIORITIES: Priority[] = ["critical", "high", "medium", "low"];
 
 /** The visitor, as the actor written in the activity log. */
-export const VISITOR = "Vous (exploitation)";
+export const VISITOR = bi((t) => t.log.visitor);

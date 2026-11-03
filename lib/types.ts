@@ -1,4 +1,4 @@
-// Internal codes stay in English; every label shown to the visitor comes from lib/labels.ts.
+// Internal codes stay in English; every label shown to the visitor comes from the dictionaries in lib/i18n.ts.
 
 export type Lang = "fr" | "en";
 
@@ -21,13 +21,13 @@ export interface Client {
   name: string;
   /** Three-letter site code, stamped on the key tag. */
   short: string;
-  industry: string;
+  industry: Text;
 }
 
 export interface TeamMember {
   id: string;
   name: string;
-  role: string;
+  role: Text;
   initials: string;
   availability: Availability;
   phone: string;
@@ -41,11 +41,11 @@ export interface Job {
   /** Empty string while a client request has not been assigned yet. */
   assigneeId: string;
   status: JobStatus;
-  location: string;
+  location: Text;
   scheduledStart: string;
   scheduledEnd: string;
   priority: Priority;
-  notes: string;
+  notes: Text;
   createdAt: string;
   /** Requests created from the demo actions, not part of the seed. */
   simulated?: boolean;
@@ -63,8 +63,8 @@ export interface ActivityEntry {
   jobId: string;
   timestamp: string;
   type: ActivityType;
-  description: string;
-  actor: string;
+  description: Text;
+  actor: Text;
   /** Set on entries written by the visitor, used to track the guided journey. */
   byVisitor?: boolean;
   /** For assignments and status changes: was the mission an open incident at that moment? */

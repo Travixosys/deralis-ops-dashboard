@@ -4,47 +4,18 @@ export type StepId = "open" | "relay" | "close" | "assign";
 
 export interface GuideStep {
   id: StepId;
-  title: string;
-  action: string;
-  result: string;
   href: string;
-  linkLabel: string;
 }
 
-/** The guided journey: four real actions, each checked against the demo state, never a "mark done" click. */
+/**
+ * The guided journey: four real actions, each checked against the demo state, never a "mark done" click.
+ * Titles, actions, expected results and button labels are in the dictionaries: t.guide.steps[id].
+ */
 export const STEPS: GuideStep[] = [
-  {
-    id: "open",
-    title: "Ouvrez l'incident en cours",
-    action: "Une issue de secours a été forcée au centre commercial Méridienne. Ouvrez la mission signalée en rouge.",
-    result: "La fiche réunit le site, l'agent sur place, les consignes et la main courante.",
-    href: "/dashboard",
-    linkLabel: "Ouvrir l'incident",
-  },
-  {
-    id: "relay",
-    title: "Passez le relais à un agent libre",
-    action: "Karim est sur place depuis le début de sa vacation. Dans la fiche, confiez la mission à un agent marqué Libre.",
-    result: "Son crochet porte maintenant l'étiquette du site, sur le tableau des agents et la page Équipe.",
-    href: "/dashboard",
-    linkLabel: "Reprendre la fiche",
-  },
-  {
-    id: "close",
-    title: "Clôturez l'incident",
-    action: "Le site est sécurisé : clôturez l'incident depuis la fiche.",
-    result: "Le compteur d'incidents ouverts repasse à zéro.",
-    href: "/dashboard",
-    linkLabel: "Reprendre la fiche",
-  },
-  {
-    id: "assign",
-    title: "Affectez une nouvelle demande",
-    action: "Une alarme sonne dans un entrepôt client. Recevez la demande, puis affectez-la à un agent libre.",
-    result: "La demande quitte « À traiter » et entre dans le planning de l'agent.",
-    href: "/jobs",
-    linkLabel: "Recevoir la demande",
-  },
+  { id: "open", href: "/dashboard" },
+  { id: "relay", href: "/dashboard" },
+  { id: "close", href: "/dashboard" },
+  { id: "assign", href: "/jobs" },
 ];
 
 export function stepDone(state: OpsState | null): Record<StepId, boolean> {

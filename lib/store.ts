@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { ActivityEntry, Job, JobStatus, TeamMember } from "./types";
-import { STATUS_LABEL, VISITOR } from "./labels";
+import type { ActivityEntry, Job, JobStatus, TeamMember, Text } from "./types";
+import { VISITOR } from "./labels";
+import { bi } from "./i18n";
 import {
   INCIDENT_NOTES,
   REQUEST_TEMPLATES,
@@ -18,14 +19,17 @@ import {
  */
 
 export interface OpsState extends SeedState {
-  version: 1;
+  /** 2: demo text and log lines stored in French and English. */
+  version: 2;
   /** Missions whose sheet was opened while they were an open incident (guided step 1). */
   openedIncidents: string[];
   /** Counter for the simulated client requests. */
   requestCount: number;
 }
 
+// The key keeps its name across versions; `version` inside decides whether stored data is still readable.
 const KEY = "deralis-ops:state:v1";
+const VERSION = 2;
 /** Seeded times are relative to the visit; after this long the planning would read stale, so it reseeds. */
 const MAX_AGE_MS = 12 * 3_600_000;
 
@@ -34,7 +38,7 @@ let openJobId: string | null = null;
 const listeners = new Set<() => void>();
 
 function fresh(): OpsState {
-  return { ...createSeed(), version: 1, openedIncidents: [], requestCount: 0 };
+  return { ...createSeed(), version: VERSION, openedIncidents: [], requestCount: 0 };
 }
 
 function load(): OpsState {
@@ -43,7 +47,8 @@ function load(): OpsState {
     if (raw) {
       const parsed = JSON.parse(raw) as OpsState;
       const age = Date.now() - new Date(parsed.seededAt).getTime();
-      if (parsed.version === 1 && age >= 0 && age < MAX_AGE_MS) return parsed;
+      // Version 1 stored French-only text: it reseeds.
+      if (parsed.version === VERSION && age >= 0 && age < MAX_AGE_MS) return parsed;
     }
   } catch {
     // Private mode or corrupted data: start from the seed.
@@ -154,9 +159,7 @@ export function assignJob(jobId: string, memberId: string) {
   const job = s.jobs.find((j) => j.id === jobId);
   if (!job || job.assigneeId === memberId) return;
   const before = job.assigneeId ? memberName(job.assigneeId) : "";
-  const description = before
-    ? `Relais : ${before} → ${memberName(memberId)}`
-    : `Affectée à ${memberName(memberId)}`;
+  const description = before ? bi((t) => t.log.relay(before, memberName(memberId))) : bi((t) => t.log.assigned(memberName(memberId)));
   commit({
     ...s,
     jobs: s.jobs.map((j) => (j.id === jobId ? { ...j, assigneeId: memberId } : j)),
@@ -164,14 +167,14 @@ export function assignJob(jobId: string, memberId: string) {
   });
 }
 
-export function setStatus(jobId: string, to: JobStatus, note?: string) {
+export function setStatus(jobId: string, to: JobStatus, note?: Text) {
   const s = getSnapshot();
   const job = s.jobs.find((j) => j.id === jobId);
   if (!job || job.status === to) return;
   let activity = log(s, {
     jobId,
     type: "status_change",
-    description: `${STATUS_LABEL[job.status]} → ${STATUS_LABEL[to]}`,
+    description: bi((t) => `${t.status[job.status]} → ${t.status[to]}`),
     onIncident: job.status === "incident",
     from: job.status,
     to,
@@ -225,7 +228,7 @@ export function receiveRequest(): string {
     jobs: [job, ...s.jobs],
     activity: [
       ...s.activity,
-      { id: entryId(), jobId: id, timestamp: job.createdAt, type: "created", description: "Demande reçue du client, à affecter", actor: "Client" },
+      { id: entryId(), jobId: id, timestamp: job.createdAt, type: "created", description: bi((t) => t.log.requestReceived), actor: bi((t) => t.log.client) },
     ],
   });
   return id;
@@ -244,7 +247,7 @@ export function simulateIncident(): string | null {
     jobs: s.jobs.map((j) => (j.id === target.id ? { ...j, status: "incident", priority: "critical", notes: note } : j)),
     activity: [
       ...s.activity,
-      { id: entryId(), jobId: target.id, timestamp: new Date().toISOString(), type: "status_change", description: `${STATUS_LABEL.in_progress} → ${STATUS_LABEL.incident}`, actor: memberName(target.assigneeId), from: "in_progress", to: "incident" },
+      { id: entryId(), jobId: target.id, timestamp: new Date().toISOString(), type: "status_change", description: bi((t) => `${t.status.in_progress} → ${t.status.incident}`), actor: memberName(target.assigneeId), from: "in_progress", to: "incident" },
       { id: entryId(), jobId: target.id, timestamp: new Date().toISOString(), type: "note_added", description: note, actor: memberName(target.assigneeId) },
     ],
   });
