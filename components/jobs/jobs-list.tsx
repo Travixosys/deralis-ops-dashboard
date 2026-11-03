@@ -7,74 +7,77 @@ import { PageTitle, Skeleton } from "@/components/ops/ui";
 import { useOps } from "@/lib/store";
 import { clientById, memberName } from "@/lib/seed";
 import { cn } from "@/lib/utils";
+import { DICTS, txt } from "@/lib/i18n";
 import type { Job } from "@/lib/types";
+import { useT } from "@/components/lang-provider";
 
 type Tab = "all" | "incident" | "waiting" | "in_progress" | "pending" | "completed";
 
-const TABS: { id: Tab; label: string; test: (j: Job) => boolean }[] = [
-  { id: "all", label: "Toutes", test: () => true },
-  { id: "incident", label: "Incidents", test: (j) => j.status === "incident" },
-  { id: "waiting", label: "À affecter", test: (j) => j.status !== "completed" && !j.assigneeId },
-  { id: "in_progress", label: "En cours", test: (j) => j.status === "in_progress" },
-  { id: "pending", label: "Planifiées", test: (j) => j.status === "pending" && !!j.assigneeId },
-  { id: "completed", label: "Terminées", test: (j) => j.status === "completed" },
+// Tab labels and empty states: t.jobs.tabs[id], t.jobs.empty[id].
+const TABS: { id: Tab; test: (j: Job) => boolean }[] = [
+  { id: "all", test: () => true },
+  { id: "incident", test: (j) => j.status === "incident" },
+  { id: "waiting", test: (j) => j.status !== "completed" && !j.assigneeId },
+  { id: "in_progress", test: (j) => j.status === "in_progress" },
+  { id: "pending", test: (j) => j.status === "pending" && !!j.assigneeId },
+  { id: "completed", test: (j) => j.status === "completed" },
 ];
-
-const EMPTY: Record<Tab, string> = {
-  all: "Aucune mission.",
-  incident: "Aucun incident ouvert. Un signalement du terrain apparaît ici et en tête du tableau de bord.",
-  waiting: "Toutes les demandes ont un agent. Une demande client reçue sans agent apparaît ici.",
-  in_progress: "Aucune mission en cours.",
-  pending: "Aucune mission planifiée.",
-  completed: "Aucune mission terminée.",
-};
 
 export function JobsList() {
   const ops = useOps();
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<Tab>("all");
+  const t = useT();
 
   const searched = useMemo(() => {
     const jobs = ops?.jobs ?? [];
     if (!search) return jobs;
-    const q = search.toLocaleLowerCase("fr");
+    const q = search.toLocaleLowerCase(t.lang);
+    // A site matches in either language, so a search typed before switching still finds it.
     return jobs.filter((j) =>
-      [j.reference, clientById(j.clientId).name, clientById(j.clientId).short, j.location, j.assigneeId ? memberName(j.assigneeId) : "sans agent"]
+      [
+        j.reference,
+        clientById(j.clientId).name,
+        clientById(j.clientId).short,
+        txt(j.location, "fr"),
+        txt(j.location, "en"),
+        j.assigneeId ? memberName(j.assigneeId) : `${DICTS.fr.common.noAgent} ${DICTS.en.common.noAgent}`,
+      ]
         .join(" ")
-        .toLocaleLowerCase("fr")
+        .toLocaleLowerCase(t.lang)
         .includes(q)
     );
-  }, [ops, search]);
+  }, [ops, search, t.lang]);
 
-  const current = TABS.find((t) => t.id === tab)!;
+  const current = TABS.find((tb) => tb.id === tab)!;
   const filtered = searched.filter(current.test);
 
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Missions"
-        sub="Rondes, postes fixes, escortes et levées de doute sur les sites clients. Ouvrez une mission pour l'affecter, la démarrer ou la clôturer."
+        title={t.jobs.title}
+        sub={t.jobs.sub}
       />
 
       <div className="border-b">
-        <div role="tablist" aria-label="Filtrer par état" className="-mb-px flex gap-5 overflow-x-auto">
-          {TABS.map((t) => {
-            const n = searched.filter(t.test).length;
-            const active = t.id === tab;
+        <div role="tablist" aria-label={t.jobs.filter} className="-mb-px flex gap-5 overflow-x-auto">
+          {TABS.map((tb) => {
+            const n = searched.filter(tb.test).length;
+            const active = tb.id === tab;
             return (
               <button
-                key={t.id}
+                key={tb.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(t.id)}
+                onClick={() => setTab(tb.id)}
                 className={cn(
                   "inline-flex min-h-11 flex-none items-center gap-1.5 border-b-2 text-[14px] transition-colors",
                   active ? "border-ink font-medium text-ink" : "border-transparent text-muted-ink hover:text-ink"
                 )}
               >
-                {t.label}
-                <span className={cn("num text-[13px]", t.id === "incident" && n > 0 ? "font-semibold text-negative-ink" : "text-muted-ink")}>{ops ? n : ""}</span>
+                {t.jobs.tabs[tb.id]}
+                <span className={cn("num text-[13px]", tb.id === "incident" && n > 0 ? "font-semibold text-negative-ink" : "text-muted-ink")}>{ops ? n : ""}</span>
               </button>
             );
           })}
@@ -86,20 +89,20 @@ export function JobsList() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-ink" aria-hidden />
           <input
             type="search"
-            placeholder="Site, client, agent ou référence"
-            aria-label="Rechercher une mission"
+            placeholder={t.jobs.placeholder}
+            aria-label={t.jobs.search}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-11 w-full rounded-md bg-sheet pl-9 pr-3 text-[16px] border border-control placeholder:text-muted-ink focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ink)] md:h-9 md:text-[14px]"
           />
         </div>
         <p className="num text-[13px] text-muted-ink">
-          {ops ? `${filtered.length} mission${filtered.length > 1 ? "s" : ""}` : ""}
+          {ops ? t.jobs.count(filtered.length) : ""}
         </p>
       </div>
 
       {ops ? (
-        <MissionTable jobs={filtered} empty={search ? `Aucune mission ne correspond à « ${search} ».` : EMPTY[tab]} />
+        <MissionTable jobs={filtered} empty={search ? t.jobs.noMatch(search) : t.jobs.empty[tab]} />
       ) : (
         <div className="space-y-2" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (

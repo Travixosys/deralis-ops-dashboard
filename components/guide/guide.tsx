@@ -7,6 +7,8 @@ import { STEPS, progress, type GuideStep } from "@/lib/guide";
 import { openJob, receiveRequest, resetDemo, simulateIncident, useOps, type OpsState } from "@/lib/store";
 import { setGuideOpen, useGuidePref } from "@/lib/guide-ui";
 import { cn } from "@/lib/utils";
+import type { Dict } from "@/lib/i18n";
+import { useT } from "@/components/lang-provider";
 
 const OPS_ROUTES = ["/dashboard", "/jobs", "/team"];
 
@@ -32,18 +34,19 @@ function useStepAction() {
   };
 }
 
-function stepLabel(step: GuideStep, ops: OpsState | null) {
+function stepLabel(step: GuideStep, ops: OpsState | null, t: Dict) {
   if ((step.id === "relay" || step.id === "close") && ops && !ops.jobs.some((j) => j.status === "incident")) {
-    return "Déclencher un incident";
+    return t.guide.trigger;
   }
-  if (step.id === "assign" && ops?.jobs.some((j) => j.simulated && !j.assigneeId)) return "Ouvrir la demande";
-  return step.linkLabel;
+  if (step.id === "assign" && ops?.jobs.some((j) => j.simulated && !j.assigneeId)) return t.guide.openRequest;
+  return t.guide.steps[step.id].linkLabel;
 }
 
 /** The four steps with their live state. Used in the sidebar, the phone bar and the start page. */
 export function GuideSteps({ variant = "panel", onAction }: { variant?: "panel" | "start"; onAction?: () => void }) {
   const ops = useOps();
   const act = useStepAction();
+  const t = useT();
   const { done, next } = progress(ops);
 
   return (
@@ -51,6 +54,7 @@ export function GuideSteps({ variant = "panel", onAction }: { variant?: "panel" 
       {STEPS.map((step, i) => {
         const isDone = done[step.id];
         const isNext = next?.id === step.id;
+        const copy = t.guide.steps[step.id];
         return (
           <li key={step.id} data-step={step.id} data-done={isDone ? "true" : "false"} className={cn("rounded-md", isNext && variant === "panel" ? "bg-raised p-3 border" : "px-3 py-1.5")}>
             <div className="flex items-start gap-2.5">
@@ -65,15 +69,15 @@ export function GuideSteps({ variant = "panel", onAction }: { variant?: "panel" 
               </span>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm leading-5", isDone && "text-muted-ink line-through decoration-1", isNext && "font-semibold")}>
-                  {step.title}
-                  <span className="sr-only">{isDone ? " (fait)" : " (à faire)"}</span>
+                  {copy.title}
+                  <span className="sr-only">{isDone ? t.guide.done : t.guide.todo}</span>
                 </p>
                 {isNext && variant === "panel" && (
                   <>
-                    <p className="mt-1 text-sm leading-5 text-muted-ink">{step.action}</p>
+                    <p className="mt-1 text-sm leading-5 text-muted-ink">{copy.action}</p>
                     <p className="mt-1.5 text-sm leading-5">
-                      <span className="font-medium">Résultat attendu : </span>
-                      {step.result}
+                      <span className="font-medium">{t.guide.expected}</span>
+                      {copy.result}
                     </p>
                     <button
                       type="button"
@@ -83,7 +87,7 @@ export function GuideSteps({ variant = "panel", onAction }: { variant?: "panel" 
                       }}
                       className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-ink px-3 text-[14px] font-medium text-sheet hover:bg-ink/85 md:min-h-9"
                     >
-                      {stepLabel(step, ops)}
+                      {stepLabel(step, ops, t)}
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </button>
                   </>
@@ -100,17 +104,18 @@ export function GuideSteps({ variant = "panel", onAction }: { variant?: "panel" 
 export function ResetButton() {
   const [confirm, setConfirm] = useState(false);
   const router = useRouter();
+  const t = useT();
   if (!confirm) {
     return (
       <button type="button" onClick={() => setConfirm(true)} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-ink hover:text-foreground md:min-h-8">
         <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-        Réinitialiser la démo
+        {t.guide.reset}
       </button>
     );
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span>Données et parcours remis à zéro ?</span>
+      <span>{t.guide.resetConfirm}</span>
       <button
         type="button"
         onClick={() => {
@@ -120,10 +125,10 @@ export function ResetButton() {
         }}
         className="inline-flex min-h-11 items-center rounded-md border border-foreground px-2.5 font-medium md:min-h-8"
       >
-        Réinitialiser
+        {t.guide.resetYes}
       </button>
       <button type="button" onClick={() => setConfirm(false)} className="inline-flex min-h-11 items-center px-1 text-muted-ink md:min-h-8">
-        Annuler
+        {t.guide.cancel}
       </button>
     </div>
   );
@@ -132,6 +137,7 @@ export function ResetButton() {
 function DemoActions() {
   const router = useRouter();
   const pathname = usePathname();
+  const t = useT();
   return (
     <div className="flex flex-col items-start gap-0.5">
       <button
@@ -144,7 +150,7 @@ function DemoActions() {
         className="inline-flex min-h-11 items-center gap-1.5 text-left text-sm font-medium hover:underline md:min-h-8"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-        Recevoir une demande
+        {t.guide.receive}
       </button>
       <button
         type="button"
@@ -157,23 +163,24 @@ function DemoActions() {
         className="inline-flex min-h-11 items-center gap-1.5 text-left text-sm font-medium hover:underline md:min-h-8"
       >
         <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-        Simuler un incident
+        {t.guide.simulate}
       </button>
     </div>
   );
 }
 
 export function AboutDemo() {
+  const t = useT();
   return (
     <details className="group text-sm">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium text-muted-ink hover:text-foreground md:min-h-8">
         <Info className="h-3.5 w-3.5" aria-hidden />
-        À propos de cette démo
+        {t.guide.about}
       </summary>
       <div className="mt-1 space-y-1.5 leading-5 text-muted-ink">
-        <p>Rempart Sécurité, ses clients, ses agents et ses sites sont fictifs. Les horaires sont calculés à partir de l&apos;heure de votre visite.</p>
-        <p>Les données restent dans ce navigateur. Aucun appel, SMS ou message n&apos;est envoyé aux agents ni aux clients.</p>
-        <p>Les étapes se valident d&apos;elles-mêmes quand l&apos;action est faite. « Réinitialiser la démo » remet les données et le parcours à zéro.</p>
+        <p>{t.guide.about1}</p>
+        <p>{t.guide.about2}</p>
+        <p>{t.guide.about3}</p>
       </div>
     </details>
   );
@@ -188,9 +195,10 @@ function Progress({ count, total }: { count: number; total: number }) {
 }
 
 function Finished() {
+  const t = useT();
   return (
     <p className="rounded-md bg-covered-tint p-3 text-sm leading-5 text-covered-ink">
-      <span className="font-semibold">Parcours terminé.</span>{" "}L&apos;incident est clôturé et la nouvelle demande a son agent. Continuez librement ou réinitialisez pour recommencer.
+      <span className="font-semibold">{t.guide.finishedHead}</span> {t.guide.finishedText}
     </p>
   );
 }
@@ -200,13 +208,14 @@ export function GuidePanel() {
   const ops = useOps();
   const pref = useGuidePref();
   const expanded = pref !== "closed";
+  const t = useT();
   const { count, total, next } = progress(ops);
 
   return (
     <section aria-labelledby="guide-title" className="rounded-[10px] bg-sheet px-2 py-3 border" data-testid="guide-panel">
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 id="guide-title" className="text-sm font-semibold">
-          Parcours guidé
+          {t.guide.title}
         </h2>
         <div className="flex items-center gap-2">
           <span className="text-xs tabular-nums text-muted-ink" data-testid="guide-count">
@@ -219,7 +228,7 @@ export function GuidePanel() {
             className="rounded p-1 text-muted-ink hover:text-foreground"
           >
             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-            <span className="sr-only">{expanded ? "Masquer le parcours" : "Afficher le parcours"}</span>
+            <span className="sr-only">{expanded ? t.guide.hide : t.guide.show}</span>
           </button>
         </div>
       </div>
@@ -246,6 +255,7 @@ export function GuideBar() {
   const ops = useOps();
   const pref = useGuidePref();
   const expanded = pref === "open";
+  const t = useT();
   const { count, total, next } = progress(ops);
 
   return (
@@ -256,13 +266,13 @@ export function GuideBar() {
         aria-expanded={expanded}
         className="flex min-h-14 w-full items-center gap-3 px-4 text-left"
       >
-        <span className="text-sm font-semibold">Parcours guidé</span>
+        <span className="text-sm font-semibold">{t.guide.title}</span>
         <span className="text-sm tabular-nums text-muted-ink">
           {ops ? count : 0}/{total}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-ink">{next ? next.title : "Terminé"}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-ink">{next ? t.guide.steps[next.id].title : t.guide.finishedShort}</span>
         {expanded ? <ChevronDown className="h-5 w-5 flex-none" /> : <ChevronUp className="h-5 w-5 flex-none" />}
-        <span className="sr-only">{expanded ? "Masquer le parcours" : "Afficher le parcours"}</span>
+        <span className="sr-only">{expanded ? t.guide.hide : t.guide.show}</span>
       </button>
       <div className="px-4">
         <Progress count={count} total={total} />

@@ -7,19 +7,21 @@ import { PriorityBadge } from "@/components/priority-badge";
 import { KeyTag } from "@/components/ops/key-tag";
 import { openJob } from "@/lib/store";
 import { clientById, memberName } from "@/lib/seed";
-import { PRIORITY_ORDER, STATUS_ORDER, TYPE_LABEL } from "@/lib/labels";
-import { cn, formatRange, formatSlot } from "@/lib/utils";
+import { PRIORITY_ORDER, STATUS_ORDER } from "@/lib/labels";
+import { cn } from "@/lib/utils";
+import type { Dict } from "@/lib/i18n";
 import type { Job } from "@/lib/types";
+import { useT } from "@/components/lang-provider";
 
 type SortKey = "site" | "type" | "assignee" | "scheduledStart" | "status" | "priority";
 type SortDir = "asc" | "desc";
 
-function value(job: Job, key: SortKey): string | number {
+function value(job: Job, key: SortKey, t: Dict): string | number {
   switch (key) {
     case "site":
-      return clientById(job.clientId).name + job.location;
+      return clientById(job.clientId).name + t.tx(job.location);
     case "type":
-      return TYPE_LABEL[job.type];
+      return t.type[job.type];
     case "assignee":
       return job.assigneeId ? memberName(job.assigneeId) : "";
     case "status":
@@ -31,29 +33,31 @@ function value(job: Job, key: SortKey): string | number {
   }
 }
 
-const columns: { key: SortKey; label: string; className?: string }[] = [
-  { key: "site", label: "Site et mission", className: "w-[36%]" },
-  { key: "type", label: "Type" },
-  { key: "assignee", label: "Agent" },
-  { key: "scheduledStart", label: "Horaires" },
-  { key: "status", label: "Statut" },
-  { key: "priority", label: "Priorité" },
+// Column labels: t.jobs.columns[key].
+const columns: { key: SortKey; className?: string }[] = [
+  { key: "site", className: "w-[36%]" },
+  { key: "type" },
+  { key: "assignee" },
+  { key: "scheduledStart" },
+  { key: "status" },
+  { key: "priority" },
 ];
 
 export function MissionTable({ jobs, empty }: { jobs: Job[]; empty: React.ReactNode }) {
   const [sortKey, setSortKey] = useState<SortKey>("status");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const t = useT();
 
   const sorted = useMemo(
     () =>
       [...jobs].sort((a, b) => {
-        const va = value(a, sortKey);
-        const vb = value(b, sortKey);
-        let cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), "fr");
+        const va = value(a, sortKey, t);
+        const vb = value(b, sortKey, t);
+        let cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), t.lang);
         if (cmp === 0) cmp = new Date(a.scheduledStart).getTime() - new Date(b.scheduledStart).getTime();
         return sortDir === "asc" ? cmp : -cmp;
       }),
-    [jobs, sortKey, sortDir]
+    [jobs, sortKey, sortDir, t]
   );
 
   function handleSort(key: SortKey) {
@@ -84,7 +88,7 @@ export function MissionTable({ jobs, empty }: { jobs: Job[]; empty: React.ReactN
                   className={cn("h-10 border-b px-3 text-left align-middle text-[12px] font-normal text-muted-ink first:pl-0", col.className)}
                 >
                   <button type="button" onClick={() => handleSort(col.key)} className={cn("inline-flex items-center gap-1 hover:text-ink", active && "text-ink")}>
-                    {col.label}
+                    {t.jobs.columns[col.key]}
                     {active && (sortDir === "asc" ? <ArrowDown className="h-3 w-3" aria-hidden /> : <ArrowUp className="h-3 w-3" aria-hidden />)}
                   </button>
                 </th>
@@ -111,7 +115,7 @@ export function MissionTable({ jobs, empty }: { jobs: Job[]; empty: React.ReactN
                       }}
                       className="block max-w-full truncate text-left font-medium leading-5 hover:underline"
                     >
-                      {job.location}
+                      {t.tx(job.location)}
                     </button>
                     <span className="block truncate text-[13px] leading-5 text-muted-ink">
                       {clientById(job.clientId).name} · <span className="num">{job.reference}</span>
@@ -119,9 +123,9 @@ export function MissionTable({ jobs, empty }: { jobs: Job[]; empty: React.ReactN
                   </div>
                 </div>
               </td>
-              <td className="px-3 py-3 align-top leading-5">{TYPE_LABEL[job.type]}</td>
-              <td className="px-3 py-3 align-top leading-5">{job.assigneeId ? memberName(job.assigneeId) : <span className="text-muted-ink">Sans agent</span>}</td>
-              <td className="num px-3 py-3 align-top leading-5 whitespace-nowrap">{formatRange(job.scheduledStart, job.scheduledEnd)}</td>
+              <td className="px-3 py-3 align-top leading-5">{t.type[job.type]}</td>
+              <td className="px-3 py-3 align-top leading-5">{job.assigneeId ? memberName(job.assigneeId) : <span className="text-muted-ink">{t.common.noAgent}</span>}</td>
+              <td className="num px-3 py-3 align-top leading-5 whitespace-nowrap">{t.range(job.scheduledStart, job.scheduledEnd)}</td>
               <td className="px-3 py-3 align-top">
                 <StatusBadge status={job.status} unassigned={!job.assigneeId} />
               </td>
@@ -141,11 +145,11 @@ export function MissionTable({ jobs, empty }: { jobs: Job[]; empty: React.ReactN
               <KeyTag clientId={job.clientId} className="mt-0.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-[15px] font-medium leading-5">{job.location}</span>
+                  <span className="text-[15px] font-medium leading-5">{t.tx(job.location)}</span>
                   <StatusBadge status={job.status} unassigned={!job.assigneeId} />
                 </span>
                 <span className="mt-1 block text-[13px] leading-5 text-muted-ink">
-                  {TYPE_LABEL[job.type]} · {job.assigneeId ? memberName(job.assigneeId) : "Sans agent"} · <span className="num">{formatSlot(job.scheduledStart)}</span>
+                  {t.type[job.type]} · {job.assigneeId ? memberName(job.assigneeId) : t.common.noAgent} · <span className="num">{t.slot(job.scheduledStart)}</span>
                 </span>
                 <span className="block text-[13px] leading-5 text-muted-ink">
                   {clientById(job.clientId).name} · <PriorityBadge priority={job.priority} className="text-[13px]" />

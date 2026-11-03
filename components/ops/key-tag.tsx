@@ -1,5 +1,8 @@
+"use client";
+
 import { clientById } from "@/lib/seed";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/lang-provider";
 
 const TAG_TINT: Record<string, string> = {
   MER: "var(--tag-mer)",
@@ -26,6 +29,7 @@ export function KeyTag({
   title?: string;
 }) {
   const client = clientById(clientId);
+  const t = useT();
   return (
     <span
       title={title ?? client.name}
@@ -38,7 +42,7 @@ export function KeyTag({
       style={{ background: TAG_TINT[client.short] }}
     >
       <span aria-hidden className="absolute left-[6px] top-1/2 h-[6px] w-[6px] -translate-y-1/2 rounded-full bg-sheet shadow-[inset_0_0_0_1px_rgba(19,24,22,0.28)]" />
-      <span className="sr-only">Site </span>
+      <span className="sr-only">{t.common.site}</span>
       {client.short}
     </span>
   );

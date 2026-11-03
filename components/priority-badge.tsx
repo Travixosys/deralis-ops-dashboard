@@ -1,6 +1,8 @@
+"use client";
+
 import type { Priority } from "@/lib/types";
-import { PRIORITY_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/lang-provider";
 
 // Priority is words, not a second set of coloured blocks: only "Critique" carries the signal colour.
 const priorityStyles: Record<Priority, string> = {
@@ -11,9 +13,10 @@ const priorityStyles: Record<Priority, string> = {
 };
 
 export function PriorityBadge({ priority, className }: { priority: Priority; className?: string }) {
+  const t = useT();
   return (
     <span className={cn("inline-flex flex-none items-center whitespace-nowrap text-[13px]", priorityStyles[priority], className)}>
-      {PRIORITY_LABEL[priority]}
+      {t.priority[priority]}
     </span>
   );
 }

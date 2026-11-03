@@ -1,6 +1,8 @@
+"use client";
+
 import type { JobStatus } from "@/lib/types";
-import { STATUS_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/lang-provider";
 
 // One status mark per row: a pale pill with dark text of the same hue, colour only where it means something.
 const statusStyles: Record<JobStatus, string> = {
@@ -11,6 +13,7 @@ const statusStyles: Record<JobStatus, string> = {
 };
 
 export function StatusBadge({ status, unassigned, className }: { status: JobStatus; unassigned?: boolean; className?: string }) {
+  const t = useT();
   const waiting = unassigned && status !== "completed";
   return (
     <span
@@ -22,7 +25,7 @@ export function StatusBadge({ status, unassigned, className }: { status: JobStat
       )}
     >
       {status === "incident" && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-negative" />}
-      {waiting ? "À affecter" : STATUS_LABEL[status]}
+      {waiting ? t.unassigned : t.status[status]}
     </span>
   );
 }

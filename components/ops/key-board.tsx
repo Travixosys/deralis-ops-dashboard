@@ -4,9 +4,9 @@ import { useState } from "react";
 import { KeyTag } from "./key-tag";
 import { Initials } from "./ui";
 import { currentJob, isFree, openJob, type OpsState } from "@/lib/store";
-import { AVAILABILITY_LABEL } from "@/lib/labels";
-import { cn, formatTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { Job, TeamMember } from "@/lib/types";
+import { useT } from "@/components/lang-provider";
 
 /** The tag on one hook. Swings once when a different mission is hung on it, never on first render. */
 function HookTag({ job }: { job: Job }) {
@@ -20,6 +20,7 @@ function HookTag({ job }: { job: Job }) {
 }
 
 function HookRow({ member, index, jobs, interactive }: { member: TeamMember; index: number; jobs: Job[]; interactive: boolean }) {
+  const t = useT();
   const job = currentJob(member.id, jobs);
   const free = isFree(member, jobs);
   const off = member.availability !== "on_duty";
@@ -27,17 +28,17 @@ function HookRow({ member, index, jobs, interactive }: { member: TeamMember; ind
   const right = job ? (
     <span className="flex items-center gap-2">
       <span className={cn("num text-[13px]", job.status === "incident" ? "font-medium text-negative-ink" : "text-muted-ink")}>
-        {job.status === "incident" ? "Sur incident" : `fin ${formatTime(job.scheduledEnd)}`}
+        {job.status === "incident" ? t.agent.onIncident : t.agent.ends(t.time(job.scheduledEnd))}
       </span>
       <HookTag job={job} />
     </span>
   ) : free ? (
     <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-covered-tint px-2.5 text-[12px] font-medium text-covered-ink">
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-covered" />
-      Libre
+      {t.agent.free}
     </span>
   ) : (
-    <span className="text-[13px] text-muted-ink">{AVAILABILITY_LABEL[member.availability]}</span>
+    <span className="text-[13px] text-muted-ink">{t.availability[member.availability]}</span>
   );
 
   const content = (
@@ -52,7 +53,7 @@ function HookRow({ member, index, jobs, interactive }: { member: TeamMember; ind
       <Initials initials={member.initials} index={index} className={cn(off && "opacity-60")} />
       <span className="min-w-0 flex-1">
         <span className={cn("block truncate text-[14px] font-medium leading-5", off && "text-muted-ink")}>{member.name}</span>
-        <span className="block truncate text-[12px] leading-4 text-muted-ink">{member.role}</span>
+        <span className="block truncate text-[12px] leading-4 text-muted-ink">{t.tx(member.role)}</span>
       </span>
       {right}
     </>
@@ -65,7 +66,7 @@ function HookRow({ member, index, jobs, interactive }: { member: TeamMember; ind
           type="button"
           onClick={() => openJob(job.id)}
           className="flex min-h-[52px] w-full items-center gap-3 rounded-md px-2 text-left hover:bg-raised"
-          aria-label={`${member.name}, ${job.status === "incident" ? "incident en cours" : "en mission"} : ouvrir la mission`}
+          aria-label={t.agent.openAria(member.name, job.status === "incident")}
         >
           {content}
         </button>

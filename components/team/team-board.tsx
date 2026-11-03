@@ -8,9 +8,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { openJob, useOps, type OpsState } from "@/lib/store";
 import { agentState, type AgentKind } from "@/lib/agent";
 import { boardSummary } from "@/components/ops/key-board";
-import { TYPE_LABEL } from "@/lib/labels";
 import { useNow } from "@/lib/use-now";
-import { cn, formatRange, formatSlot, formatTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useT } from "@/components/lang-provider";
 
 function StatePill({ kind, label }: { kind: AgentKind; label: string }) {
   return (
@@ -30,9 +30,10 @@ function StatePill({ kind, label }: { kind: AgentKind; label: string }) {
 }
 
 function AgentDetail({ ops, memberId, now }: { ops: OpsState; memberId: string; now: number }) {
+  const t = useT();
   const index = ops.team.findIndex((m) => m.id === memberId);
   const member = ops.team[index];
-  const state = agentState(member, ops.jobs);
+  const state = agentState(member, ops.jobs, t);
   const planning = ops.jobs
     .filter((j) => j.assigneeId === member.id && j.status !== "completed")
     .sort((a, b) => +new Date(a.scheduledStart) - +new Date(b.scheduledStart));
@@ -43,11 +44,11 @@ function AgentDetail({ ops, memberId, now }: { ops: OpsState; memberId: string; 
   const nowDate = new Date(now);
 
   return (
-    <Panel title={`Planning de ${member.name}`} meta={<StatePill kind={state.kind} label={state.label} />} testId="agent-detail">
+    <Panel title={t.team.planning(member.name)} meta={<StatePill kind={state.kind} label={state.label} />} testId="agent-detail">
       <div className="flex items-center gap-3 border-t px-4 py-3">
         <Initials initials={member.initials} index={index} size={40} />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-medium">{member.role}</p>
+          <p className="text-[14px] font-medium">{t.tx(member.role)}</p>
           <p className="num flex items-center gap-1.5 text-[13px] text-muted-ink">
             <Phone className="h-3.5 w-3.5" aria-hidden />
             {member.phone}
@@ -55,7 +56,7 @@ function AgentDetail({ ops, memberId, now }: { ops: OpsState; memberId: string; 
         </div>
       </div>
       {planning.length === 0 ? (
-        <p className="border-t px-4 py-4 text-[14px] text-muted-ink">Aucune mission en cours ou planifiée.</p>
+        <p className="border-t px-4 py-4 text-[14px] text-muted-ink">{t.team.noPlanning}</p>
       ) : (
         <ul>
           {planning.map((job) => (
@@ -63,9 +64,9 @@ function AgentDetail({ ops, memberId, now }: { ops: OpsState; memberId: string; 
               <button type="button" onClick={() => openJob(job.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-raised">
                 <KeyTag clientId={job.clientId} className="mt-0.5" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-medium leading-5">{job.location}</span>
+                  <span className="block text-[14px] font-medium leading-5">{t.tx(job.location)}</span>
                   <span className="num block text-[13px] leading-5 text-muted-ink">
-                    {TYPE_LABEL[job.type]} · {formatRange(job.scheduledStart, job.scheduledEnd, nowDate)}
+                    {t.type[job.type]} · {t.range(job.scheduledStart, job.scheduledEnd, nowDate)}
                   </span>
                 </span>
                 <StatusBadge status={job.status} />
@@ -76,13 +77,13 @@ function AgentDetail({ ops, memberId, now }: { ops: OpsState; memberId: string; 
       )}
       {done.length > 0 && (
         <div className="border-t px-4 py-3">
-          <p className="text-[13px] font-medium text-muted-ink">Terminées récemment</p>
+          <p className="text-[13px] font-medium text-muted-ink">{t.team.recent}</p>
           <ul className="mt-1.5 space-y-1">
             {done.map((job) => (
               <li key={job.id} className="flex items-center gap-2 text-[13px] text-muted-ink">
                 <KeyTag clientId={job.clientId} />
-                <span className="min-w-0 flex-1 truncate">{job.location}</span>
-                <span className="num flex-none">{formatSlot(job.scheduledEnd, nowDate)}</span>
+                <span className="min-w-0 flex-1 truncate">{t.tx(job.location)}</span>
+                <span className="num flex-none">{t.slot(job.scheduledEnd, nowDate)}</span>
               </li>
             ))}
           </ul>
@@ -96,11 +97,12 @@ export function TeamBoard() {
   const ops = useOps();
   const now = useNow();
   const [selected, setSelected] = useState("tm-001");
+  const t = useT();
 
   if (!ops || !now) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <PageTitle title="Équipe" sub="Chargement de l'équipe…" />
+        <PageTitle title={t.team.title} sub={t.team.loading} />
         <Skeleton className="h-96" />
       </div>
     );
@@ -111,14 +113,14 @@ export function TeamBoard() {
   return (
     <div className="space-y-6">
       <PageTitle
-        title="Équipe"
-        sub={`${onDuty} agents en service sur ${ops.team.length}, dont ${free} libre${free > 1 ? "s" : ""} pour intervenir. Choisissez un agent pour voir son planning.`}
+        title={t.team.title}
+        sub={t.team.sub(onDuty, ops.team.length, free)}
       />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <Panel title="Agents" meta={<span className="num">{ops.team.length} agents</span>} className="lg:col-span-7" testId="team-list">
+        <Panel title={t.team.agents} meta={<span className="num">{t.team.agentsCount(ops.team.length)}</span>} className="lg:col-span-7" testId="team-list">
           <ul>
             {ops.team.map((m, i) => {
-              const s = agentState(m, ops.jobs);
+              const s = agentState(m, ops.jobs, t);
               const next = ops.jobs
                 .filter((j) => j.assigneeId === m.id && j.status === "pending")
                 .sort((a, b) => +new Date(a.scheduledStart) - +new Date(b.scheduledStart))[0];
@@ -141,11 +143,11 @@ export function TeamBoard() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-medium leading-5">{m.name}</span>
                       <span className="block text-[13px] leading-5 text-muted-ink">
-                        {s.job ? `${s.job.location}, jusqu'à ${formatTime(s.job.scheduledEnd)}` : next ? `Prochaine mission ${formatSlot(next.scheduledStart, new Date(now))}` : m.role}
+                        {s.job ? t.team.until(t.tx(s.job.location), t.time(s.job.scheduledEnd)) : next ? t.team.next(t.slot(next.scheduledStart, new Date(now))) : t.tx(m.role)}
                       </span>
                     </span>
                     {s.job && <KeyTag clientId={s.job.clientId} className="hidden sm:inline-flex" />}
-                    <StatePill kind={s.kind} label={s.kind === "busy" || s.kind === "incident" ? (s.kind === "busy" ? "En mission" : "Sur incident") : s.label} />
+                    <StatePill kind={s.kind} label={s.kind === "busy" || s.kind === "incident" ? (s.kind === "busy" ? t.agent.onJob : t.agent.onIncident) : s.label} />
                   </button>
                 </li>
               );
