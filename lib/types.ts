@@ -1,5 +1,13 @@
 // Internal codes stay in English; every label shown to the visitor comes from lib/labels.ts.
 
+export type Lang = "fr" | "en";
+
+/** The same text in both languages. */
+export type Bi = { fr: string; en: string };
+
+/** Demo text: a proper noun or code (one string for both languages) or a text written in both. */
+export type Text = string | Bi;
+
 export type JobStatus = "pending" | "in_progress" | "completed" | "incident";
 
 export type JobType = "patrol" | "access" | "alarm" | "escort" | "post";

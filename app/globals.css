@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* English visitors: hide the French server render until the client has switched (lib/i18n.ts). */
+html[data-lang-pending] body {
+  visibility: hidden;
+}
+
 /*
  * Deralis Ops: the key board of the guard post.
  * A navy rail holds the navigation and frames the work; white panels sit on a pale page.
