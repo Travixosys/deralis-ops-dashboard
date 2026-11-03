@@ -43,6 +43,7 @@ export function CompletedChart({ ops }: { ops: OpsState }) {
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} tickFormatter={(v: number) => t.num(v)} tick={{ fontSize: 11, fill: "var(--muted)" }} />
             <Tooltip
               cursor={{ fill: "var(--raised)" }}
+              separator={t.dash.chart.separator}
               formatter={(value) => [t.dash.chart.value(Number(value)), t.dash.chart.series]}
               labelFormatter={(label, payload) => {
                 const p = payload?.[0]?.payload as { incidents?: number; today?: boolean } | undefined;

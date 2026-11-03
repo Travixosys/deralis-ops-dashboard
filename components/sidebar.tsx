@@ -32,15 +32,16 @@ export function SidebarContent({ withGuide = false, onNavigate }: { withGuide?: 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mx-3 mt-4 flex items-center justify-between gap-1">
-        <Link href="/" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-rail-2">
+      {/* The switch sits over the brand row's top right, beside "Deralis Ops", so the operator's name keeps one line. */}
+      <div className="relative mx-3 mt-4">
+        <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-rail-2">
           <Mark size={30} />
           <span className="leading-tight">
             <span className="block text-[15px] font-semibold tracking-[-0.01em] text-rail-ink">Deralis Ops</span>
             <span className="block text-[13px] text-rail-muted">Rempart Sécurité</span>
           </span>
         </Link>
-        {withGuide && <LangToggle tone="rail" />}
+        {withGuide && <LangToggle tone="rail" compact className="absolute right-0 top-0 h-8" />}
       </div>
 
       <nav aria-label={t.nav.main} className="mt-5 space-y-0.5 px-3">

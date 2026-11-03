@@ -7,9 +7,9 @@ import { useLang, useT } from "./lang-provider";
 /**
  * Language switch, the choice remembered. Phones get a single 44px button naming the other language
  * (the bars are full at 375px); wider screens show FR | EN with the active one underlined in signal orange.
- * `tone="rail"` sits on the navy rail, `tone="page"` on the pale start page.
+ * `tone="rail"` sits on the navy rail, `tone="page"` on the pale start page; `compact` (desktop sidebar) is narrower.
  */
-export function LangToggle({ tone = "page", className }: { tone?: "rail" | "page"; className?: string }) {
+export function LangToggle({ tone = "page", compact = false, className }: { tone?: "rail" | "page"; compact?: boolean; className?: string }) {
   const lang = useLang();
   const t = useT();
   const other = lang === "fr" ? "en" : "fr";
@@ -41,7 +41,8 @@ export function LangToggle({ tone = "page", className }: { tone?: "rail" | "page
             aria-pressed={lang === l}
             onClick={() => setLang(l)}
             className={cn(
-              "flex h-9 w-8 items-center justify-center text-[13px] font-semibold uppercase tracking-[0.04em] transition-colors",
+              "flex items-center justify-center text-[13px] font-semibold uppercase tracking-[0.04em] transition-colors",
+              compact ? "h-8 w-7" : "h-9 w-8",
               lang === l ? cn(active, "underline decoration-signal decoration-2 underline-offset-[6px]") : idle
             )}
             data-lang={l}
