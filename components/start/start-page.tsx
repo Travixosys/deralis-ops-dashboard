@@ -55,7 +55,7 @@ export function StartPage() {
       </main>
 
       <footer className="mx-auto w-full max-w-[1200px] px-4 pb-6 text-[13px] text-muted-ink sm:px-8">
-        <a href="https://deralis.digital" rel="noopener" className="inline-flex min-h-11 items-center hover:text-ink">
+        <a href="https://www.deralisdigital.com" rel="noopener" className="inline-flex min-h-11 items-center hover:text-ink">
           {t.start.footer}
         </a>
       </footer>

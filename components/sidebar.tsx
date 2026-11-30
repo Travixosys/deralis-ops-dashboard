@@ -82,7 +82,7 @@ export function SidebarContent({ withGuide = false, onNavigate }: { withGuide?: 
       <div className="mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-3">{withGuide && <GuidePanel />}</div>
 
       <div className="px-5 pb-4 pt-2 text-[12px] text-rail-muted">
-        <a href="https://deralis.digital" rel="noopener" className="hover:text-rail-ink">
+        <a href="https://www.deralisdigital.com" rel="noopener" className="hover:text-rail-ink">
           {t.nav.credit}
         </a>
       </div>
